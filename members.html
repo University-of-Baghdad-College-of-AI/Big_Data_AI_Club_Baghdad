@@ -169,6 +169,28 @@
     img[src="logo3.png"], img[src*="logo3.png"]{height:50px!important;width:50px!important;}
     img[src="coai-english-logo.png"], img[src*="coai-english-logo.png"]{height:50px!important;width:auto!important;}
   }
+
+    /* ── Members: search, count, pagination ── */
+    .search-bar { position: relative; margin: 24px 0 0; }
+    .search-bar input {
+      width: 100%; box-sizing: border-box; padding: 12px 44px 12px 16px;
+      font-family: 'Inter', sans-serif; font-size: 0.95em; color: var(--text-main);
+      background: var(--white); border: 1.5px solid var(--border); border-radius: 10px;
+      outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .search-bar input:focus { border-color: var(--indigo); box-shadow: 0 0 0 3px rgba(67,97,238,0.12); }
+    .search-bar input::placeholder { color: #B0BCD0; }
+    .search-icon { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; font-size: 1em; }
+    .search-bar .clear-btn { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--text-muted); font-size: 1.1em; display: none; padding: 0; }
+    .search-bar input:not(:placeholder-shown) ~ .clear-btn { display: block; }
+    .search-bar input:not(:placeholder-shown) ~ .search-icon { display: none; }
+    .results-count { font-size: .83em; color: var(--text-muted); margin: 14px 0 16px; }
+    .results-count strong { color: var(--navy); }
+    .pagination { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 28px; flex-wrap: wrap; }
+    .page-btn { font-family: 'Plus Jakarta Sans', sans-serif; font-size: .88em; font-weight: 600; min-width: 36px; height: 36px; border-radius: 8px; border: 1.5px solid var(--border); background: var(--white); color: var(--text-muted); cursor: pointer; transition: all .18s; padding: 0 10px; }
+    .page-btn:hover { border-color: var(--indigo); color: var(--indigo); }
+    .page-btn.active { background: var(--indigo); color: #fff; border-color: var(--indigo); }
+    .page-btn:disabled { opacity: .35; cursor: not-allowed; }
 </style>
 <!-- Google Analytics -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-9R08DZ0408"></script>
@@ -273,7 +295,15 @@
   <section>
     <h2>&#128101; Members</h2>
     <p>Our club is open to all students passionate about technology, data, and AI. Join us to collaborate, build projects, attend workshops, and grow together in a supportive learning community.</p>
-    <div id="membersList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;margin-top:24px;"></div>
+    <div class="search-bar" id="memberSearchBar">
+      <input type="text" id="memberSearch" placeholder="&#128269; Search members by name (English or Arabic), department, email..." autocomplete="off">
+      <span class="search-icon">&#128269;</span>
+      <button class="clear-btn" type="button" onclick="var s=document.getElementById('memberSearch');s.value='';s.dispatchEvent(new Event('input'));s.focus();">&#10005;</button>
+    </div>
+    <div class="results-count" id="membersCount">Loading...</div>
+    <div id="membersList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;"></div>
+    <p id="membersNoResults" style="display:none;text-align:center;color:var(--text-muted);padding:30px 0;">No members match your search.</p>
+    <div class="pagination" id="membersPagination"></div>
   </section>
 
   <footer>
@@ -634,27 +664,95 @@
 
     ];
 
-    // Render members — use window.onload to ensure DOM is ready
+    // Members: search + count + 9 per page
+    var MEMBERS_PER_PAGE = 9, membersPage = 1, membersQuery = '';
+
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+    // Lower-case; make Arabic spellings comparable (أ/إ/آ=ا, ى=ي, ة=ه, no diacritics)
+    function normText(s) {
+      return String(s || '').toLowerCase()
+        .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+        .replace(/[\u0623\u0625\u0622]/g, '\u0627')
+        .replace(/\u0649/g, '\u064A')
+        .replace(/\u0629/g, '\u0647')
+        .replace(/\s+/g, ' ').trim();
+    }
+    function memberMatches(m) {
+      if (!membersQuery) return true;
+      var hay = normText([m.name, m.name_ar, m.role, m.dept, m.email].join(' '));
+      return membersQuery.split(' ').every(function(w) { return hay.indexOf(w) !== -1; });
+    }
+
     function renderMembers() {
       var list = document.getElementById('membersList');
-      if (!list || !allMembers.length) return;
+      if (!list) return;
+      var matched = allMembers.filter(memberMatches);
+      var total = allMembers.length, found = matched.length;
+      var pages = Math.max(1, Math.ceil(found / MEMBERS_PER_PAGE));
+      if (membersPage > pages) membersPage = pages;
+      var slice = matched.slice((membersPage - 1) * MEMBERS_PER_PAGE, membersPage * MEMBERS_PER_PAGE);
+
       list.innerHTML = '';
-      allMembers.forEach(function(m) {
+      slice.forEach(function(m) {
         var card = document.createElement('div');
         card.style.cssText = 'background:var(--white);border:1px solid var(--border);border-radius:10px;padding:20px;box-shadow:0 2px 8px rgba(15,31,61,.06);';
-        var html = '<div style="font-family:sans-serif;font-weight:700;color:#0F1F3D;font-size:1em;margin-bottom:4px;">' + (m.name||'') + '</div>';
-        if (m.name_ar) html += '<div dir="rtl" style="font-family:Tahoma,\'Segoe UI\',sans-serif;font-weight:700;color:#0F1F3D;font-size:1em;margin-bottom:6px;text-align:right;">' + m.name_ar + '</div>';
-        html += '<div style="font-size:0.82em;color:#4361EE;font-weight:600;margin-bottom:4px;">' + (m.role||'') + '</div>';
-        if (m.dept) html += '<div style="font-size:0.8em;color:#5E6E8A;">' + m.dept + '</div>';
-        if (m.email) html += '<div style="font-size:0.78em;color:#5E6E8A;margin-top:4px;">&#9993; ' + m.email + '</div>';
+        var html = '<div style="font-family:sans-serif;font-weight:700;color:#0F1F3D;font-size:1em;margin-bottom:4px;">' + esc(m.name) + '</div>';
+        if (m.name_ar) html += '<div dir="rtl" style="font-family:Tahoma,\'Segoe UI\',sans-serif;font-weight:700;color:#0F1F3D;font-size:1em;margin-bottom:6px;text-align:right;">' + esc(m.name_ar) + '</div>';
+        html += '<div style="font-size:0.82em;color:#4361EE;font-weight:600;margin-bottom:4px;">' + esc(m.role) + '</div>';
+        if (m.dept) html += '<div style="font-size:0.8em;color:#5E6E8A;">' + esc(m.dept) + '</div>';
+        if (m.email) html += '<div style="font-size:0.78em;color:#5E6E8A;margin-top:4px;">&#9993; ' + esc(m.email) + '</div>';
         card.innerHTML = html;
         list.appendChild(card);
       });
+
+      var rc = document.getElementById('membersCount');
+      if (rc) {
+        rc.innerHTML = (membersQuery
+          ? '<strong>' + found + '</strong> of ' + total + ' members found'
+          : '<strong>' + total + '</strong> member' + (total !== 1 ? 's' : '')) +
+          (pages > 1 ? ' &nbsp;|&nbsp; Page ' + membersPage + ' of ' + pages : '');
+      }
+      var nr = document.getElementById('membersNoResults');
+      if (nr) nr.style.display = found === 0 ? 'block' : 'none';
+      renderMembersPagination(pages);
+    }
+
+    function renderMembersPagination(pages) {
+      var pg = document.getElementById('membersPagination');
+      if (!pg) return;
+      pg.innerHTML = '';
+      if (pages <= 1) return;
+      function mk(label, p, disabled, active) {
+        var b = document.createElement('button');
+        b.className = 'page-btn' + (active ? ' active' : '');
+        b.innerHTML = label; b.disabled = disabled;
+        b.onclick = function() {
+          membersPage = p; renderMembers();
+          var sb = document.getElementById('memberSearchBar');
+          if (sb && sb.scrollIntoView) sb.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        };
+        pg.appendChild(b);
+      }
+      mk('&#8592; Prev', membersPage - 1, membersPage === 1, false);
+      for (var p = 1; p <= pages; p++) mk(p, p, false, p === membersPage);
+      mk('Next &#8594;', membersPage + 1, membersPage === pages, false);
+    }
+
+    function initMembers() {
+      var si = document.getElementById('memberSearch');
+      if (si) si.addEventListener('input', function() {
+        membersQuery = normText(this.value);
+        membersPage = 1;
+        renderMembers();
+      });
+      renderMembers();
     }
     if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', renderMembers);
+      document.addEventListener('DOMContentLoaded', initMembers);
     } else {
-      renderMembers();
+      initMembers();
     }
   </script>
   <script>
