@@ -458,6 +458,7 @@ function injectData(html, data, varName, mode) {
       fmt += '        "text"  : ' + JSON.stringify(item.text||'') + '\n';
     } else if (mode === 'members') {
       fmt += '        "name"  : ' + JSON.stringify(item.name||'') + ',\n';
+      if (item.name_ar) fmt += '        "name_ar": ' + JSON.stringify(item.name_ar) + ',\n';
       fmt += '        "role"  : ' + JSON.stringify(item.role||'') + ',\n';
       fmt += '        "dept"  : ' + JSON.stringify(item.dept||'') + ',\n';
       fmt += '        "email" : ' + JSON.stringify(item.email||'') + '\n';
@@ -514,7 +515,7 @@ function renderTable(page, data, originalHtml) {
       html += '<td><strong>' + (item.date||'—') + '</strong></td>';
       html += '<td style="color:var(--muted);max-width:400px;">' + (item.text||'—') + '</td>';
     } else if (mode === 'members') {
-      html += '<td><strong>' + (item.name||'—') + '</strong></td>';
+      html += '<td><strong>' + (item.name||'—') + '</strong>' + (item.name_ar ? '<br><span dir="rtl" style="color:var(--muted);">' + item.name_ar + '</span>' : '') + '</td>';
       html += '<td style="color:var(--indigo);">' + (item.role||'—') + '</td>';
       html += '<td style="color:var(--muted);">' + (item.dept||'—') + '</td>';
       html += '<td style="color:var(--muted);">' + (item.email||'—') + '</td>';
@@ -948,7 +949,8 @@ function getFormFields(cfg) {
       '<div class="form-group full"><label>Text</label><textarea id="fText" placeholder="Announcement or news text..."></textarea></div>';
   }
   if (mode === 'members') {
-    return '<div class="form-group full"><label>Full Name</label><input type="text" id="fName" placeholder="e.g. Dr. Jalal Hameed"></div>' +
+    return '<div class="form-group full"><label>Full Name (English)</label><input type="text" id="fName" placeholder="e.g. Dr. Jalal Hameed"></div>' +
+      '<div class="form-group full"><label>Full Name (Arabic)</label><input type="text" id="fNameAr" dir="rtl" placeholder="الاسم الكامل بالعربية"></div>' +
       '<div class="form-group"><label>Role / Position</label><input type="text" id="fRole" placeholder="e.g. Club Supervisor"></div>' +
       '<div class="form-group"><label>Department</label><input type="text" id="fDept" placeholder="e.g. Big Data Department"></div>' +
       '<div class="form-group full"><label>Email (optional)</label><input type="text" id="fEmail" placeholder="email@uobaghdad.edu.iq"></div>';
@@ -1006,6 +1008,7 @@ function openEditModal(idx, cfg, originalHtml) {
     document.getElementById('fText').value = item.text || '';
   } else if (mode === 'members') {
     document.getElementById('fName').value = item.name || '';
+    document.getElementById('fNameAr').value = item.name_ar || '';
     document.getElementById('fRole').value = item.role || '';
     document.getElementById('fDept').value = item.dept || '';
     document.getElementById('fEmail').value = item.email || '';
@@ -1038,7 +1041,7 @@ function saveEntry(cfg, originalHtml) {
     entry = { date: document.getElementById('fDate').value.trim(), text: document.getElementById('fText').value.trim() };
     if (!entry.text) { alert('Text is required.'); return; }
   } else if (mode === 'members') {
-    entry = { name: document.getElementById('fName').value.trim(), role: document.getElementById('fRole').value.trim(), dept: document.getElementById('fDept').value.trim(), email: document.getElementById('fEmail').value.trim() };
+    entry = { name: document.getElementById('fName').value.trim(), name_ar: document.getElementById('fNameAr').value.trim(), role: document.getElementById('fRole').value.trim(), dept: document.getElementById('fDept').value.trim(), email: document.getElementById('fEmail').value.trim() };
     if (!entry.name) { alert('Name is required.'); return; }
   } else {
     entry = { type: document.getElementById('fType').value, year: document.getElementById('fYear').value, title: document.getElementById('fTitle').value.trim(), desc: document.getElementById('fDesc').value.trim(), who: document.getElementById('fWho').value.trim(), date: document.getElementById('fDate').value.trim(), link: document.getElementById('fLink').value.trim() || '#', file: editIndex >= 0 && currentData[editIndex] ? (currentData[editIndex].file || '') : '' };
