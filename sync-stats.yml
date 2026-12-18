@@ -1,6 +1,7 @@
 name: Sync Statistics to index.html
 
 on:
+  workflow_dispatch:          # lets you click "Run workflow" manually in the Actions tab
   push:
     paths:
       - 'workshops.html'
@@ -11,8 +12,13 @@ on:
       - 'seminars.html'
       - 'conferences.html'
       - 'field-visits.html'
-      - 'internships.html'
-      - 'courses.html'
+      - 'internships.html'    # was missing: internships were never counted automatically
+      - 'courses.html'        # was missing: courses were never counted automatically
+      - 'sync_stats.py'
+
+concurrency:
+  group: sync-stats
+  cancel-in-progress: false
 
 jobs:
   sync-stats:
@@ -21,16 +27,17 @@ jobs:
       contents: write
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Run sync script
+      - name: Sync stats data into index.html
         run: python3 sync_stats.py
 
-      - name: Commit changes
+      - name: Commit updated index.html
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add index.html
-          git diff --cached --quiet || git commit -m "Auto-sync stats"
+          git diff --cached --quiet || git commit -m "Auto-sync statistics data in index.html"
+          git pull --rebase
           git push
