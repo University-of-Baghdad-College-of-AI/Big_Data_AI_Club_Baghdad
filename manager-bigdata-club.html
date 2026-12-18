@@ -432,9 +432,13 @@ function saveFile(repo, file, content, sha, message, callback) {
     method: 'PUT', headers: ghHeaders(),
     body: JSON.stringify({ message: message, content: encoded, sha: sha })
   })
-  .then(function(r) { return r.json(); })
-  .then(function(data) { callback(null, data); })
-  .catch(function(e) { callback(e); });
+  .then(function(r) {
+    return r.json().catch(function() { return {}; }).then(function(d) { return { ok: r.ok, status: r.status, data: d }; });
+  })
+  .then(function(res) {
+    if (!res.ok) callback(new Error((res.data && res.data.message) || ('GitHub error ' + res.status)));
+    else callback(null, res.data);
+  }, function(e) { callback(e); });
 }
 
 // ── Data Extract/Inject ──
@@ -1563,6 +1567,68 @@ window.uploadImage = function(btn) {
 };
 
 // ── Hero Slider Page ──
+function mc_error(msg) {
+  document.getElementById('mainContent').innerHTML =
+    '<div style="padding:40px;"><h3 style="color:#C62828;margin-bottom:8px;">⚠️ Slider not loaded</h3>' +
+    '<p style="color:var(--muted);">' + msg + '</p></div>';
+}
+
+// ── Hero image helpers ──
+var HERO_FALLBACK_IMGS = ['1.jfif','2.jpg','3.jpg','4.jpg','5.jpg','6.jpg','7.jpg','8.jpg','9.jpeg'];
+var HERO_EXCLUDE_IMGS = ['logo3.png','coai-english-logo.png','favicon.png'];
+
+function getRepoImages(cb) {
+  fetch('https://api.github.com/repos/' + GITHUB_OWNER + '/Big_Data_AI_Club_Baghdad/contents/', { headers: ghHeaders() })
+    .then(function(r) { if (!r.ok) throw new Error('x'); return r.json(); })
+    .then(function(files) {
+      var imgs = files.filter(function(f) {
+        return f.type === 'file' && /\.(jpg|jpeg|png|gif|webp|jfif|avif)$/i.test(f.name) && HERO_EXCLUDE_IMGS.indexOf(f.name) === -1;
+      }).map(function(f) { return f.name; });
+      cb(imgs.length ? imgs : HERO_FALLBACK_IMGS);
+    })
+    .catch(function() { cb(HERO_FALLBACK_IMGS); });
+}
+
+// Resize to max 1920px wide and re-encode as JPEG under ~500KB; returns {base64, ext}
+function prepareHeroImage(file, cb) {
+  var img = new Image();
+  var url = URL.createObjectURL(file);
+  img.onload = function() {
+    var maxW = 1920, w = img.width, h = img.height;
+    if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+    var c = document.createElement('canvas'); c.width = w; c.height = h;
+    c.getContext('2d').drawImage(img, 0, 0, w, h);
+    URL.revokeObjectURL(url);
+    var q = 0.88, data;
+    do { data = c.toDataURL('image/jpeg', q); q -= 0.08; }
+    while (data.length * 0.75 > 500 * 1024 && q > 0.4);
+    cb(null, { base64: data.split(',')[1], ext: 'jpg' });
+  };
+  img.onerror = function() { URL.revokeObjectURL(url); cb(new Error('Could not read this image file.')); };
+  img.src = url;
+}
+
+// Upload as a NEW file (never overwrites an existing image); returns the file name
+function uploadNewHeroImage(file, cb) {
+  prepareHeroImage(file, function(err, out) {
+    if (err) { cb(err); return; }
+    var name = 'hero-' + Date.now() + '.' + out.ext;
+    uploadToGitHub('Big_Data_AI_Club_Baghdad', name, out.base64, name, function(e) {
+      if (e) cb(new Error(e)); else cb(null, name);
+    });
+  });
+}
+
+function escHero(x) { return String(x == null ? '' : x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
+
+function cleanLink(u) {
+  u = (u || '').trim();
+  if (!u) return '';
+  if (/^(https?:|mailto:)/i.test(u)) return u;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(u)) return null;   // blocked scheme (javascript:, data:, ...)
+  return u;                                           // relative link, e.g. projects.html
+}
+
 function loadSliderPage() {
   var mc = document.getElementById('mainContent');
   mc.innerHTML = '<p style="padding:40px;color:var(--muted);">Loading slider data...</p>';
@@ -1575,15 +1641,19 @@ function loadSliderPage() {
       // Create a temporary script to evaluate HERO_SLIDES
       var heroMatch = html.match(/var HERO_SLIDES = (\[[\s\S]*?\]);/);
       if (heroMatch) {
-        // Replace single quotes with double quotes for JSON parsing
-        var jsonStr = heroMatch[1]
-          .replace(/'/g, '"')
-          .replace(/([{,]\s*)(\w+)\s*:/g, '$1"$2":');
-        slides = JSON.parse(jsonStr);
-      }
+        try {
+          slides = JSON.parse(heroMatch[1]);          // normal case: valid JSON
+        } catch (e1) {
+          // legacy single-quote format fallback
+          slides = JSON.parse(heroMatch[1]
+            .replace(/'/g, '"')
+            .replace(/([{,]\s*)(\w+)\s*:/g, '$1"$2":'));
+        }
+      } else { throw new Error('HERO_SLIDES not found in index.html'); }
     } catch(e) {
-      console.log('Slider parse error:', e);
-      slides = [];
+      // Never continue with an empty list: saving would wipe all slides
+      mc_error('Could not read the slider data from index.html (' + e.message + '). Nothing was changed.');
+      return;
     }
     renderSliderPage(slides, html);
   });
@@ -1617,17 +1687,19 @@ function renderSliderPage(slides, originalHtml) {
     '<div class="form-grid">' +
       '<div class="form-group full"><label>Slide Title</label><input type="text" id="sTitle" placeholder="e.g. Big Data AI Club"></div>' +
       '<div class="form-group full"><label>Slide Subtitle</label><input type="text" id="sSubtitle" placeholder="e.g. Innovating, Collaborating, and Growing Together..."></div>' +
-      '<div class="form-group full"><label>Background Image — pick from existing gallery images</label>' +
-        '<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:6px;" id="imgPicker">' +
-          ['1.jfif','2.jpg','3.jpg','4.jpg','5.jpg','6.jpg','7.jpg','8.jpg','9.jpeg'].map(function(f,fi){
-            return '<div onclick="selectSlideImg(this,\'' + f + '\')" data-img="' + f + '" style="cursor:pointer;border:2px solid '+(fi===0?'var(--indigo)':'var(--border)')+';border-radius:8px;overflow:hidden;' + (fi===0?'box-shadow:0 0 0 2px var(--indigo);':'') + '">' +
-              '<img src="https://university-of-baghdad-college-of-ai.github.io/Big_Data_AI_Club_Baghdad/' + f + '" style="width:100%;height:50px;object-fit:cover;display:block;">' +
-              '<div style="font-size:.65em;text-align:center;padding:2px;color:var(--muted);">' + f + '</div>' +
-            '</div>';
-          }).join('') +
+      '<div class="form-group full"><label>Background Image — pick an existing image, or upload a new one</label>' +
+        '<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:6px;" id="imgPicker"><span style="color:var(--muted);font-size:.85em;">Loading images...</span></div>' +
+        '<input type="hidden" id="sImg" value="">' +
+        '<div style="border-top:1px dashed var(--border);padding-top:10px;margin-top:10px;">' +
+          '<label style="font-size:.78em;font-weight:700;color:var(--muted);text-transform:uppercase;">Or upload a new image</label>' +
+          '<input type="file" id="sFile" accept="image/*" style="width:100%;margin-top:6px;padding:6px;border:1.5px solid var(--border);border-radius:8px;font-size:.85em;">' +
+          '<p style="font-size:.75em;color:var(--muted);margin-top:4px;">📐 Wide landscape image (about 1920×600). It is resized/compressed automatically and saved as a <strong>new</strong> file, so no existing image is replaced.</p>' +
         '</div>' +
-        '<input type="hidden" id="sImg" value="1.jfif">' +
       '</div>' +
+      '<div class="form-group full"><label>Link (optional) — makes the whole slide clickable</label>' +
+        '<input type="text" id="sLink" placeholder="https://example.com  or  projects.html"></div>' +
+      '<div class="form-group full"><label style="display:flex;align-items:center;gap:8px;text-transform:none;font-weight:600;">' +
+        '<input type="checkbox" id="sNewTab" style="width:auto;"> Open link in a new tab</label></div>' +
     '</div>' +
     '<div class="form-actions">' +
       '<button class="btn btn-secondary" id="cancelSlideBtn">Cancel</button>' +
@@ -1652,6 +1724,7 @@ function renderSliderPage(slides, originalHtml) {
         '</div>' +
         '<div style="padding:12px;">' +
           '<div style="font-size:.75em;color:var(--indigo);margin-bottom:10px;">📷 Image: ' + slide.img + '</div>' +
+          (slide.link ? '<div style="font-size:.75em;color:var(--indigo);margin-bottom:10px;word-break:break-all;">🔗 ' + escHero(slide.link) + (slide.newTab ? ' (new tab)' : '') + '</div>' : '<div style="font-size:.75em;color:var(--muted);margin-bottom:10px;">🔗 No link</div>') +
           '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">' +
             '<button class="btn btn-secondary btn-sm" onclick="editSlide(' + i + ')" style="width:100%;">✏️ Edit Text & Image</button>' +
             (slides.length > 1 ? '<button class="btn btn-danger btn-sm" onclick="deleteSlide(' + i + ')" style="width:100%;">🗑️ Delete Slide</button>' : '<div></div>') +
@@ -1669,6 +1742,19 @@ function renderSliderPage(slides, originalHtml) {
   // Store slides
   window._heroSlides = slides;
   window._heroHtml = originalHtml;
+
+  getRepoImages(function(imgs) {
+    var pk = document.getElementById('imgPicker');
+    if (!pk) return;
+    var base = 'https://university-of-baghdad-college-of-ai.github.io/Big_Data_AI_Club_Baghdad/';
+    pk.innerHTML = imgs.map(function(f) {
+      return '<div onclick="selectSlideImg(this,\'' + f + '\')" data-img="' + f + '" style="cursor:pointer;border:2px solid var(--border);border-radius:8px;overflow:hidden;">' +
+        '<img src="' + base + f + '" style="width:100%;height:50px;object-fit:cover;display:block;">' +
+        '<div style="font-size:.65em;text-align:center;padding:2px;color:var(--muted);word-break:break-all;">' + f + '</div></div>';
+    }).join('');
+    var first = pk.firstElementChild;
+    if (first) selectSlideImg(first, first.getAttribute('data-img'));
+  });
 
   // Add slide toggle
   document.getElementById('addSlideBtn').addEventListener('click', function() {
@@ -1702,9 +1788,30 @@ function renderSliderPage(slides, originalHtml) {
     var title = document.getElementById('sTitle').value.trim();
     var subtitle = document.getElementById('sSubtitle').value.trim();
     var img = document.getElementById('sImg').value;
+    var fileInput = document.getElementById('sFile');
+    var link = cleanLink(document.getElementById('sLink').value);
+    var newTab = document.getElementById('sNewTab').checked;
     if (!title) { alert('Title required.'); return; }
-    window._heroSlides.push({ img: img, title: title, subtitle: subtitle });
-    saveHeroSlides();
+    if (link === null) { alert('Link must start with http:// or https://, or be a page name like projects.html'); return; }
+
+    function finish(imgName) {
+      if (!imgName) { alert('Please pick an image or upload one.'); return; }
+      var s = { img: imgName, title: title, subtitle: subtitle };
+      if (link) { s.link = link; if (newTab) s.newTab = true; }
+      window._heroSlides.push(s);
+      saveHeroSlides();
+    }
+
+    if (fileInput && fileInput.files && fileInput.files[0]) {
+      showSaving('Uploading image...');
+      uploadNewHeroImage(fileInput.files[0], function(err, name) {
+        hideSaving();
+        if (err) { showToast('❌ Image upload failed: ' + err.message, 'error'); return; }
+        finish(name);
+      });
+    } else {
+      finish(img);
+    }
   });
 }
 
@@ -1726,6 +1833,10 @@ var SLIDE_IMGS = ['1.jfif','2.jpg','3.jpg','4.jpg','5.jpg','6.jpg','7.jpg','8.jp
 var BASE_HERO = 'https://university-of-baghdad-college-of-ai.github.io/Big_Data_AI_Club_Baghdad/';
 
 window.editSlide = function(idx) {
+  getRepoImages(function(imgs) { openEditSlide(idx, imgs); });
+};
+
+function openEditSlide(idx, SLIDE_IMGS) {
   var slide = window._heroSlides[idx];
   var pickerHtml = SLIDE_IMGS.map(function(f) {
     var sel = f === slide.img;
@@ -1742,6 +1853,10 @@ window.editSlide = function(idx) {
         '<input type="text" id="eSlideTitle" value="' + (slide.title||'').replace(/"/g,'&quot;') + '"></div>' +
       '<div class="form-group full"><label>Subtitle</label>' +
         '<input type="text" id="eSlideSubtitle" value="' + (slide.subtitle||'').replace(/"/g,'&quot;') + '"></div>' +
+      '<div class="form-group full"><label>Link (optional) — makes the whole slide clickable</label>' +
+        '<input type="text" id="eSlideLink" placeholder="https://example.com  or  projects.html" value="' + escHero(slide.link || '') + '"></div>' +
+      '<div class="form-group full"><label style="display:flex;align-items:center;gap:8px;text-transform:none;font-weight:600;">' +
+        '<input type="checkbox" id="eSlideNewTab" style="width:auto;"' + (slide.newTab ? ' checked' : '') + '> Open link in a new tab</label></div>' +
       '<div class="form-group full"><label>Background Image — select existing or upload new</label>' +
         '<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:8px 0;" id="editImgPicker">' + pickerHtml + '</div>' +
         '<input type="hidden" id="eSlideImg" value="' + slide.img + '">' +
@@ -1764,35 +1879,35 @@ window.editSlide = function(idx) {
     var newSubtitle = document.getElementById('eSlideSubtitle').value.trim();
     var newImg = document.getElementById('eSlideImg').value;
     var fileInput = document.getElementById('eSlideFile');
+    var link = cleanLink(document.getElementById('eSlideLink').value);
+    var newTab = document.getElementById('eSlideNewTab').checked;
+    if (!newTitle) { alert('Title required.'); return; }
+    if (link === null) { alert('Link must start with http:// or https://, or be a page name like projects.html'); return; }
 
-    function doSave() {
-      window._heroSlides[idx].title = newTitle;
-      window._heroSlides[idx].subtitle = newSubtitle;
-      window._heroSlides[idx].img = newImg;
+    function doSave(imgName) {
+      var s = window._heroSlides[idx];
+      s.title = newTitle;
+      s.subtitle = newSubtitle;
+      s.img = imgName;
+      if (link) { s.link = link; if (newTab) s.newTab = true; else delete s.newTab; }
+      else { delete s.link; delete s.newTab; }
       closeModal();
       saveHeroSlides();
     }
 
-    // Upload new image if selected
+    // Upload as a NEW file; never overwrite an existing image
     if (fileInput && fileInput.files && fileInput.files[0]) {
-      var file = fileInput.files[0];
-      var reader = new FileReader();
       showSaving('Uploading image...');
-      reader.onload = function(e) {
-        var base64 = e.target.result.split(',')[1];
-        uploadToGitHub('Big_Data_AI_Club_Baghdad', newImg, base64, newImg, function(err) {
-          hideSaving();
-          if (err) { showToast('❌ Image upload failed: ' + err, 'error'); return; }
-          showToast('✅ Image uploaded!', 'success');
-          doSave();
-        });
-      };
-      reader.readAsDataURL(file);
+      uploadNewHeroImage(fileInput.files[0], function(err, name) {
+        hideSaving();
+        if (err) { showToast('❌ Image upload failed: ' + err.message, 'error'); return; }
+        doSave(name);
+      });
     } else {
-      doSave();
+      doSave(newImg);
     }
   });
-};
+}
 
 window.selectEditImg = function(el, img) {
   document.querySelectorAll('#editImgPicker > div').forEach(function(d) {
@@ -1807,10 +1922,10 @@ window.selectEditImg = function(el, img) {
 function saveHeroSlides() {
   showSaving('Saving slider...');
   fetchFile('Big_Data_AI_Club_Baghdad', 'index.html', function(freshHtml, freshSha) {
-    var slidesJson = JSON.stringify(window._heroSlides, null, 6);
+    var slidesJson = JSON.stringify(window._heroSlides, null, 6).replace(/</g, '\\u003c');
     var newHtml = freshHtml.replace(
       /var HERO_SLIDES = \[[\s\S]*?\];/,
-      'var HERO_SLIDES = ' + slidesJson + ';'
+      function() { return 'var HERO_SLIDES = ' + slidesJson + ';'; }
     );
     saveFile('Big_Data_AI_Club_Baghdad', 'index.html', newHtml, freshSha,
       '🎞️ Admin: Update hero slider', function(err) {

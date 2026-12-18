@@ -24,7 +24,27 @@
       opacity: 0;
       transition: opacity 1s ease-in-out;
     }
-    .hero-slide.active { opacity: 1; }
+    .hero-slide { pointer-events: none; }
+    .hero-slide.active { opacity: 1; pointer-events: auto; }
+    .hero-link {
+      position: absolute;
+      inset: 0;
+      display: block;
+      color: inherit;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .hero-link:focus-visible { outline: 3px solid var(--gold, #F8C200); outline-offset: -3px; }
+    .hero-cta {
+      display: inline-block;
+      margin-top: 12px;
+      padding: 6px 16px;
+      font-size: .85em;
+      font-weight: 700;
+      color: #0F1F3D;
+      background: var(--gold, #F8C200);
+      border-radius: 20px;
+    }
     .hero-img {
       width: 100%;
       height: 100%;
@@ -551,24 +571,28 @@
   <script>
     var HERO_SLIDES = [
       {
-            "img": "5.jpg",
-            "title": "AI Community",
-            "subtitle": "Build a supportive community that inspires creativity and ethical responsibility in technology."
+            "img": "1.jfif",
+            "title": "Big Data Artificial Intelligence Club",
+            "subtitle": "Innovating, Collaborating, and Growing Together at the College of AI | University of Baghdad"
       },
       {
-            "img": "9.jpeg",
+            "img": "2.jpg",
             "title": "Artificial Intelligence Club Activities",
             "subtitle": "Browse our activities: Workshops, Projects, Researches, Lectures, Conferences and more."
-      },
-      {
-            "img": "1.jfif",
-            "title": "Our Future Is Green 2026: Student Sustainability Projects",
-            "subtitle": "24 AI-driven Students' Sustainability Projects. More details in Activities - Projects..."
       }
 ];
 
     var heroIdx = 0;
     var heroTimer;
+
+    // Only allow http(s), mailto, or relative links (blocks javascript: etc.)
+    function heroSafeLink(u) {
+      u = (u || '').trim();
+      if (!u) return '';
+      if (/^(https?:|mailto:)/i.test(u)) return u;
+      if (/^[a-z][a-z0-9+.-]*:/i.test(u)) return '';
+      return u;
+    }
 
     function buildHero() {
       var slider = document.getElementById('heroSlider');
@@ -580,13 +604,25 @@
       HERO_SLIDES.forEach(function(slide, i) {
         var div = document.createElement('div');
         div.className = 'hero-slide' + (i === 0 ? ' active' : '');
-        div.innerHTML =
+        var inner =
           '<img src="' + slide.img + '" alt="" class="hero-img">' +
           '<div class="hero-overlay"></div>' +
           '<div class="hero-caption">' +
             '<h2>' + slide.title + '</h2>' +
             '<p>' + slide.subtitle + '</p>' +
           '</div>';
+        var link = heroSafeLink(slide.link);
+        if (link) {
+          var a = document.createElement('a');
+          a.className = 'hero-link';
+          a.href = link;
+          a.setAttribute('aria-label', slide.title || 'Open link');
+          if (slide.newTab) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+          a.innerHTML = inner;
+          div.appendChild(a);
+        } else {
+          div.innerHTML = inner;
+        }
         // Insert before arrows
         slider.insertBefore(div, slider.querySelector('.hero-arrows'));
 
@@ -968,7 +1004,7 @@
     var STATS_DATA = {
   'workshops': [{"type": "programming", "year": "2026", "title": "Python for Data Science Bootcamp", "desc": "Two-day intensive covering NumPy, Pandas, Matplotlib, and data wrangling for beginners.", "who": "Club Members", "date": "March 2026", "link": "#", "file": ""}, {"type": "tools", "year": "2026", "title": "Git & GitHub for Collaborative Projects", "desc": "Introduction to version control, branching strategies, and collaborative workflows.", "who": "Club Members", "date": "February 2026", "link": "#", "file": ""}],
   'researches': [{"type": "conference", "year": "2026", "title": "AI Platform for Disease Spread During Arbaeen", "desc": "GNN models predicting infectious disease spread in large crowd gatherings.", "who": "Dr. Jalal S. Hameed", "date": "August 2026", "link": "#"}, {"type": "ai", "year": "2026", "title": "Predictive Analytics for Student Performance", "desc": "Using academic data and ML models to predict and improve student outcomes.", "who": "Student Team", "date": "January 2026", "link": "#"}],
-  'projects': [{"type": "project", "year": "2026", "title": "Our Future Is Green 2026: Student Sustainability Projects", "desc": "A summary of 24 AI-driven student projects across energy, water and agriculture, air quality and green spaces, waste and the circular economy, and sustainable transport, from the College of Artificial Intelligence, University of Baghdad.", "who": "All Students", "date": "13 - 16 December 2026", "link": "https://university-of-baghdad-college-of-ai.github.io/Big_Data_AI_Club_Baghdad/files/projects/2026/Our-Future-Is-Green-2026-Student-Sustainability-Projects.pdf", "file": "https://university-of-baghdad-college-of-ai.github.io/Big_Data_AI_Club_Baghdad/files/projects/2026/Our-Future-Is-Green-2026-Student-Sustainability-Projects.pdf"}, {"type": "project", "year": "2026", "title": "Brain Tumor Detection Using YOLOv8 on MRI Images", "desc": "This preprint paper presents a deep learning approach for detecting brain tumors in MRI images using the YOLOv8 object detection model. The system was trained on a publicly available MRI dataset from Roboflow Universe. The objective is to automatically localize brain tumors with high accuracy and provide a fast computer-aided diagnosis tool.", "who": "Hussein Mohammed Abass (Student)", "date": "June 2026", "link": "https://university-of-baghdad-college-of-ai.github.io/Big_Data_AI_Club_Students/files/students/2026/Brain-Tumor-Detection-Using-YOLOv8-on-MRI-Images.pdf", "file": "https://university-of-baghdad-college-of-ai.github.io/Big_Data_AI_Club_Students/files/students/2026/Brain-Tumor-Detection-Using-YOLOv8-on-MRI-Images.pdf"}, {"type": "project", "year": "2026", "title": "CareEye: AI-Based Facial Pain Detection System", "desc": "CareEye is an AI-based healthcare assistance system designed to detect possible pain expressions from patients' facial images in real time. The system aims to support healthcare professionals and caregivers, especially when patients are unable to clearly communicate their pain. CareEye combines computer vision and deep learning techniques with an embedded Raspberry Pi platform. A camera captures live facial images, while OpenCV is used to detect the face and preprocess the image. A Convolutional Neural Network (CNN) then classifies the facial expression into two categories: Pain and No Pain. The system performs the analysis locally on a Raspberry Pi 4 Model B, making it a practical, portable, low-cost, and privacy-aware solution for healthcare monitoring.", "who": "Safa Haider Turki, Mohammed Ali Jassim, Hussain Mohammed Abbas, and Mohammed Ridha Hazim (Students)", "date": "June 2026", "link": "#", "file": "https://university-of-baghdad-college-of-ai.github.io/Big_Data_AI_Club_Students/files/students/2026/CareEye-AI-Based-Facial-Pain-Detection-System.pdf"}],
+  'projects': [{"type": "project", "year": "2026", "title": "Brain Tumor Detection Using YOLOv8 on MRI Images", "desc": "This preprint paper presents a deep learning approach for detecting brain tumors in MRI images using the YOLOv8 object detection model. The system was trained on a publicly available MRI dataset from Roboflow Universe. The objective is to automatically localize brain tumors with high accuracy and provide a fast computer-aided diagnosis tool.", "who": "Hussein Mohammed Abass (Student)", "date": "June 2026", "link": "https://university-of-baghdad-college-of-ai.github.io/Big_Data_AI_Club_Students/files/students/2026/Brain-Tumor-Detection-Using-YOLOv8-on-MRI-Images.pdf", "file": "https://university-of-baghdad-college-of-ai.github.io/Big_Data_AI_Club_Students/files/students/2026/Brain-Tumor-Detection-Using-YOLOv8-on-MRI-Images.pdf"}, {"type": "project", "year": "2026", "title": "CareEye: AI-Based Facial Pain Detection System", "desc": "CareEye is an AI-based healthcare assistance system designed to detect possible pain expressions from patients' facial images in real time. The system aims to support healthcare professionals and caregivers, especially when patients are unable to clearly communicate their pain. CareEye combines computer vision and deep learning techniques with an embedded Raspberry Pi platform. A camera captures live facial images, while OpenCV is used to detect the face and preprocess the image. A Convolutional Neural Network (CNN) then classifies the facial expression into two categories: Pain and No Pain. The system performs the analysis locally on a Raspberry Pi 4 Model B, making it a practical, portable, low-cost, and privacy-aware solution for healthcare monitoring.", "who": "Safa Haider Turki, Mohammed Ali Jassim, Hussain Mohammed Abbas, and Mohammed Ridha Hazim (Students)", "date": "June 2026", "link": "#", "file": "https://university-of-baghdad-college-of-ai.github.io/Big_Data_AI_Club_Students/files/students/2026/CareEye-AI-Based-Facial-Pain-Detection-System.pdf"}],
   'lectures': [{"type": "ai", "year": "2026", "title": "Introduction to Artificial Intelligence", "desc": "Foundational lecture covering the history, key concepts, and current landscape of AI.", "who": "Dr. Jalal S. Hameed", "date": "June 2026", "link": "#"}, {"type": "ethics", "year": "2026", "title": "AI Ethics and Responsible Innovation", "desc": "Ethical challenges in AI including bias, fairness, transparency, and accountability.", "who": "Dr. Faisal Gazi", "date": "May 2026", "link": "#"}, {"type": "data", "year": "2026", "title": "From Raw Data to Insights", "desc": "Full data science pipeline from collection and cleaning to visualization and storytelling.", "who": "Club Members", "date": "January 2026", "link": "#"}, {"type": "career", "year": "2025", "title": "Career Paths in AI and Big Data", "desc": "Industry professionals share insights on career opportunities in AI.", "who": "Guest Speaker", "date": "November 2025", "link": "#"}],
   'presentations': [{"type": "presentation", "year": "2026", "title": "Arabic NLP Text Classifier Live Demo", "desc": "Interactive demo of Arabic text classification using transformer fine-tuning.", "who": "Students", "date": "April 2026", "link": "#", "file": ""}, {"type": "presentation", "year": "2026", "title": "The Future of AI in Iraq", "desc": "Keynote exploring opportunities and challenges of AI adoption in Iraq.", "who": "Guest Speaker", "date": "February 2026", "link": "#", "file": ""}],
   'seminars': [{"type": "research", "year": "2026", "title": "Graph Neural Networks in Practice", "desc": "Deep dive into GCN, GAT, and ST-GNN architectures with real-world examples.", "who": "Club Members", "date": "April 2026", "link": "#", "file": ""}, {"type": "industry", "year": "2026", "title": "AI Adoption in the Iraqi Tech Sector", "desc": "Panel on challenges and opportunities of AI adoption in Iraq.", "who": "Guest Speaker", "date": "March 2026", "link": "#", "file": ""}, {"type": "workshop", "year": "2026", "title": "Open Discussion: Bias and Fairness in AI", "desc": "Student-led roundtable on algorithmic bias and societal implications of AI systems.", "who": "Club Members", "date": "January 2026", "link": "#", "file": ""}],
