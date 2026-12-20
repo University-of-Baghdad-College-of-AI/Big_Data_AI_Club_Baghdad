@@ -310,6 +310,23 @@
       .hero-cta-corner { bottom: 26px; font-size: .72em; padding: 4px 11px; }
       .hero-note { bottom: 26px; font-size: .68em; padding: 4px 9px; max-width: 58%; }
     }
+    /* Poster slides: image on top, a reserved button bar underneath (nothing overlaps the poster) */
+    .hero { height: clamp(215px, calc(36.4vw + 58px), 600px); }
+    .hero-slide.plain .hero-img { height: calc(100% - 58px); object-position: center top; }
+    .hero-slide.plain .hero-note,
+    .hero-slide.plain .hero-cta-corner { bottom: 10px; }
+    .hero-dot { box-shadow: 0 0 0 1px rgba(0,0,0,.35); }
+    @media (max-width: 768px) {
+      .hero { height: clamp(215px, calc(36.4vw + 58px), 600px); }
+      .hero-slide.plain .hero-note, .hero-slide.plain .hero-cta-corner { bottom: 10px; }
+    }
+    @media (max-width: 600px) {
+      /* phones: image, then a row for the dots, then a row for the buttons */
+      .hero { height: calc(36.4vw + 82px); min-height: 225px; }
+      .hero-slide.plain .hero-img { height: calc(100% - 82px); }
+      .hero-slide.plain .hero-note, .hero-slide.plain .hero-cta-corner { bottom: 12px; }
+      .hero-dots { bottom: 54px; }
+    }
     @media (min-width: 1400px) { .gallery-grid { gap: 14px; } }
     @media (hover: none) { .gallery-item:hover img { transform: none; opacity: 1; } }
 
