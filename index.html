@@ -45,6 +45,13 @@
       background: var(--gold, #F8C200);
       border-radius: 20px;
     }
+    /* "plain" slide: a finished poster shown whole, no dark overlay or caption */
+    .hero-slide.plain .hero-overlay, .hero-slide.plain .hero-caption { display: none; }
+    .hero-slide.plain .hero-img { object-fit: contain; opacity: 1; }
+    .hero-cta-corner {
+      position: absolute; right: 20px; bottom: 16px; margin: 0;
+      box-shadow: 0 2px 10px rgba(0,0,0,.35); pointer-events: none;
+    }
     .hero-img {
       width: 100%;
       height: 100%;
@@ -175,6 +182,8 @@
       transition: transform 0.32s ease, opacity 0.25s;
     }
     .gallery-item:hover img { transform: scale(1.07); opacity: 0.88; }
+    .gallery-item.fit-contain { background: #020d1f; }
+    .gallery-item.fit-contain img { object-fit: contain; }
 
     .gallery-caption {
       position: absolute;
@@ -571,6 +580,14 @@
   <script>
     var HERO_SLIDES = [
       {
+            "img": "hero-choose-your-project.jpg",
+            "title": "Choose Your Project: From Idea to Entrepreneurship",
+            "subtitle": "48 project applications, College of Artificial Intelligence, University of Baghdad 2026",
+            "link": "files/projects/2026/Choose-Your-Project-From-Idea-to-Entrepreneurship-2026.pdf",
+            "newTab": true,
+            "plain": true
+      },
+      {
             "img": "1.jfif",
             "title": "Our Future Is Green 2026: Student Sustainability Projects",
             "subtitle": "24 AI-driven Students' Sustainability Projects...",
@@ -610,6 +627,7 @@
       HERO_SLIDES.forEach(function(slide, i) {
         var div = document.createElement('div');
         div.className = 'hero-slide' + (i === 0 ? ' active' : '');
+        var link = heroSafeLink(slide.link);
         var inner =
           '<img src="' + slide.img + '" alt="" class="hero-img">' +
           '<div class="hero-overlay"></div>' +
@@ -617,7 +635,14 @@
             '<h2>' + slide.title + '</h2>' +
             '<p>' + slide.subtitle + '</p>' +
           '</div>';
-        var link = heroSafeLink(slide.link);
+        if (slide.plain) {
+          div.className += ' plain';
+          inner = '<img src="' + slide.img + '" alt="' + String(slide.title || '').replace(/"/g, '&quot;') + '" class="hero-img">';
+          if (link) {
+            var cta = slide.cta || (/\.pdf($|\?)/i.test(link) ? 'Open PDF \u279C' : 'Open \u279C');
+            inner += '<span class="hero-cta hero-cta-corner">' + cta + '</span>';
+          }
+        }
         if (link) {
           var a = document.createElement('a');
           a.className = 'hero-link';
@@ -690,7 +715,7 @@
         { img: '2.jpg',   caption: 'Big Data' },
         { img: '3.jpg',   caption: 'Artificial Intelligence' },
         { img: '4.jpg',   caption: 'Machine Learning' },
-        { img: '5.jpg',   caption: 'AI Chip' },
+        { img: 'hero-choose-your-project.jpg', caption: 'Choose Your Project 2026', fit: 'contain' },
         { img: '6.jpg',   caption: 'Deep Learning' },
         { img: '7.jpg',   caption: 'Deep Learning System' },
         { img: '8.jpg',   caption: 'Data Analytics' },
@@ -703,7 +728,7 @@
         grid.innerHTML = '';
         GALLERY_ITEMS.forEach(function(item) {
           var div = document.createElement('div');
-          div.className = 'gallery-item';
+          div.className = 'gallery-item' + (item.fit === 'contain' ? ' fit-contain' : '');
           div.setAttribute('onclick', "openLightbox('" + item.img + "','" + item.caption + "')");
           div.innerHTML = '<img src="' + item.img + '" alt="' + item.caption + '">' +
                           '<div class="gallery-caption">' + item.caption + '</div>';
