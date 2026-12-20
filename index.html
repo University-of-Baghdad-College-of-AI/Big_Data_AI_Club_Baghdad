@@ -192,16 +192,6 @@
       transition: transform 0.32s ease, opacity 0.25s;
     }
     .gallery-item:hover img { transform: scale(1.07); opacity: 0.88; }
-    /* every gallery image is shown whole inside its square (no cropping) */
-    .gallery-item { background: #020d1f; }
-    .gallery-item img { object-fit: contain; position: relative; z-index: 1; }
-    /* soft blurred copy of the same image fills the square behind it, so nothing is cropped and there are no empty bars */
-    .gallery-item img.gal-bg {
-      position: absolute; inset: -12%; width: 124%; height: 124%;
-      object-fit: cover; filter: blur(16px) brightness(.75) saturate(1.2);
-      z-index: 0; transform: none !important; opacity: 1 !important; pointer-events: none;
-    }
-    .gallery-item .gallery-caption { z-index: 2; }
 
     .gallery-caption {
       position: absolute;
@@ -790,8 +780,8 @@
 
     <script>
       var GALLERY_ITEMS = [
-        { img: 'hero-choose-your-project-v2.jpg', caption: 'Choose Your Project 2026', fit: 'contain', bg: '#FDF6E9' },
-        { img: '1.jfif', caption: 'Our Future Is Green 2026', fit: 'contain', bg: '#0b2a2e' },
+        { img: 'gallery-choose-your-project.jpg', caption: 'Choose Your Project 2026' },
+        { img: 'gallery-our-future-is-green.jpg', caption: 'Our Future Is Green 2026' },
         { img: '4.jpg',   caption: 'Machine Learning' },
         { img: '5.jpg',   caption: 'AI Chip' },
         { img: '6.jpg',   caption: 'Deep Learning' },
@@ -809,8 +799,7 @@
           div.className = 'gallery-item' + (item.fit === 'contain' ? ' fit-contain' : '');
           if (item.bg) div.style.background = item.bg;
           div.setAttribute('onclick', "openLightbox('" + item.img + "','" + item.caption + "')");
-          div.innerHTML = '<img class="gal-bg" src="' + item.img + '" alt="" aria-hidden="true">' +
-                          '<img src="' + item.img + '" alt="' + item.caption + '">' +
+          div.innerHTML = '<img src="' + item.img + '" alt="' + item.caption + '">' +
                           '<div class="gallery-caption">' + item.caption + '</div>';
           grid.appendChild(div);
         });
