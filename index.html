@@ -52,6 +52,16 @@
       position: absolute; right: 20px; bottom: 16px; margin: 0;
       box-shadow: 0 2px 10px rgba(0,0,0,.35); pointer-events: none;
     }
+    .hero-note {
+      position: absolute; left: 20px; bottom: 16px; z-index: 3;
+      background: rgba(2,13,31,.78); color: #fff; text-decoration: none;
+      border: 1px solid rgba(248,194,0,.7); border-radius: 20px;
+      padding: 6px 14px; font-size: .85em; font-weight: 700;
+      box-shadow: 0 2px 10px rgba(0,0,0,.35);
+    }
+    /* on caption slides the note sits top-right so it never covers the title */
+    .hero-slide:not(.plain) .hero-note { top: 16px; bottom: auto; left: auto; right: 20px; }
+    a.hero-note:hover { background: var(--gold, #F8C200); color: #0F1F3D; }
     .hero-img {
       width: 100%;
       height: 100%;
@@ -279,6 +289,32 @@
       .gallery-grid { grid-template-columns: repeat(2, 1fr); gap: 7px; }
     }
   
+    /* ── Fluid hero / gallery (phone, tablet, laptop, large screens) ── */
+    .hero { height: clamp(200px, 36vw, 480px); }
+    .hero-caption { left: clamp(16px, 4vw, 56px); right: clamp(16px, 4vw, 56px); bottom: clamp(26px, 4vw, 44px); }
+    .hero-caption h2 { font-size: clamp(1.05em, 2.6vw, 2.2em); }
+    .hero-caption p  { font-size: clamp(.8em, 1.5vw, 1.05em); }
+    .hero-slide.plain { background: #020d1f; }
+    .lightbox img { max-width: 94vw; max-height: 86vh; object-fit: contain; }
+    @media (max-width: 768px) {
+      .hero { height: clamp(190px, 52vw, 300px); }
+      .hero-caption h2 { font-size: clamp(1em, 4.4vw, 1.4em); line-height: 1.25; }
+      .hero-caption p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+      .hero-cta { margin-top: 8px; padding: 5px 13px; font-size: .78em; }
+      .hero-cta-corner { right: 10px; bottom: 30px; }
+      .hero-note { left: 10px; bottom: 30px; font-size: .74em; padding: 5px 11px; }
+      .hero-slide:not(.plain) .hero-note { top: 10px; bottom: auto; left: auto; right: 10px; }
+    }
+    @media (max-width: 480px) {
+      .hero-caption p { -webkit-line-clamp: 1; }
+      .hero-arrows { display: none; }   /* phones: swipe + dots */
+      .hero-cta-corner { bottom: 26px; font-size: .72em; padding: 4px 11px; }
+      .hero-note { bottom: 26px; font-size: .68em; padding: 4px 9px; max-width: 58%; }
+      .hero-slide:not(.plain) .hero-note { top: 8px; bottom: auto; max-width: 80%; }
+    }
+    @media (min-width: 1400px) { .gallery-grid { gap: 14px; } }
+    @media (hover: none) { .gallery-item:hover img { transform: none; opacity: 1; } }
+
     /* ── Auth Top Bar ── */
     .auth-topbar {
       background: var(--navy);
@@ -585,13 +621,17 @@
             "subtitle": "48 project applications, College of Artificial Intelligence, University of Baghdad 2026",
             "link": "files/projects/2026/Choose-Your-Project-From-Idea-to-Entrepreneurship-2026.pdf",
             "newTab": true,
-            "plain": true
+            "plain": true,
+            "note": "More details in Activities \u279C Projects",
+            "noteLink": "projects.html"
       },
       {
             "img": "1.jfif",
             "title": "Our Future Is Green 2026: Student Sustainability Projects",
             "subtitle": "24 AI-driven Students' Sustainability Projects...",
-            "link": "https://university-of-baghdad-college-of-ai.github.io/Big_Data_AI_Club_Baghdad/files/projects/2026/Our-Future-Is-Green-2026-Student-Sustainability-Projects.pdf"
+            "link": "https://university-of-baghdad-college-of-ai.github.io/Big_Data_AI_Club_Baghdad/files/projects/2026/Our-Future-Is-Green-2026-Student-Sustainability-Projects.pdf",
+            "note": "More details in Activities \u279C Projects",
+            "noteLink": "projects.html"
       },
       {
             "img": "9.jpeg",
@@ -634,6 +674,7 @@
           '<div class="hero-caption">' +
             '<h2>' + slide.title + '</h2>' +
             '<p>' + slide.subtitle + '</p>' +
+            ((link && /\.pdf($|\?)/i.test(link)) ? '<span class="hero-cta">' + (slide.cta || 'Open PDF \u279C') + '</span>' : '') +
           '</div>';
         if (slide.plain) {
           div.className += ' plain';
@@ -653,6 +694,14 @@
           div.appendChild(a);
         } else {
           div.innerHTML = inner;
+        }
+        if (slide.note) {
+          var nl = heroSafeLink(slide.noteLink);
+          var note = document.createElement(nl ? 'a' : 'span');
+          note.className = 'hero-note';
+          if (nl) note.href = nl;
+          note.textContent = slide.note;
+          div.appendChild(note);
         }
         // Insert before arrows
         slider.insertBefore(div, slider.querySelector('.hero-arrows'));
@@ -687,6 +736,19 @@
         heroTimer = setTimeout(function(){ heroNav(1); }, 7000);
       }
     }
+
+    // swipe left/right on touch screens
+    (function(){
+      var sx=null, sy=null;
+      document.addEventListener('DOMContentLoaded', function(){
+        var el=document.getElementById('heroSlider'); if(!el) return;
+        el.addEventListener('touchstart', function(e){ var t=e.changedTouches[0]; sx=t.clientX; sy=t.clientY; }, {passive:true});
+        el.addEventListener('touchend', function(e){
+          if(sx===null) return; var t=e.changedTouches[0], dx=t.clientX-sx, dy=t.clientY-sy; sx=null;
+          if(Math.abs(dx)>45 && Math.abs(dx)>Math.abs(dy)*1.5){ heroNav(dx<0?1:-1); }
+        }, {passive:true});
+      });
+    })();
 
     document.addEventListener('DOMContentLoaded', buildHero);
   </script>
