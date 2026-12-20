@@ -301,6 +301,7 @@
       .hero-caption h2 { font-size: clamp(1em, 4.4vw, 1.4em); line-height: 1.25; }
       .hero-caption p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
       .hero-cta { margin-top: 8px; padding: 5px 13px; font-size: .78em; }
+      .hero-slide.plain .hero-img { object-position: center top; }
       .hero-cta-corner { right: 10px; bottom: 30px; }
       .hero-note { left: 10px; bottom: 30px; font-size: .74em; padding: 5px 11px; }
       .hero-slide:not(.plain) .hero-note { top: 10px; bottom: auto; left: auto; right: 10px; }
@@ -616,12 +617,13 @@
   <script>
     var HERO_SLIDES = [
       {
-            "img": "hero-choose-your-project.jpg",
+            "img": "hero-choose-your-project-v2.jpg",
             "title": "Choose Your Project: From Idea to Entrepreneurship",
             "subtitle": "48 project applications, College of Artificial Intelligence, University of Baghdad 2026",
             "link": "files/projects/2026/Choose-Your-Project-From-Idea-to-Entrepreneurship-2026.pdf",
             "newTab": true,
             "plain": true,
+            "bg": "#FDF6E9",
             "note": "More details in Activities \u279C Projects",
             "noteLink": "projects.html"
       },
@@ -674,13 +676,14 @@
           '<div class="hero-caption">' +
             '<h2>' + slide.title + '</h2>' +
             '<p>' + slide.subtitle + '</p>' +
-            ((link && /\.pdf($|\?)/i.test(link)) ? '<span class="hero-cta">' + (slide.cta || 'Open PDF \u279C') + '</span>' : '') +
+            ((link && /\.pdf($|\?)/i.test(link)) ? '<span class="hero-cta">' + (slide.cta || 'Open Projects PDF \u279C') + '</span>' : '') +
           '</div>';
         if (slide.plain) {
           div.className += ' plain';
+          if (slide.bg) div.style.background = slide.bg;
           inner = '<img src="' + slide.img + '" alt="' + String(slide.title || '').replace(/"/g, '&quot;') + '" class="hero-img">';
           if (link) {
-            var cta = slide.cta || (/\.pdf($|\?)/i.test(link) ? 'Open PDF \u279C' : 'Open \u279C');
+            var cta = slide.cta || (/\.pdf($|\?)/i.test(link) ? 'Open Projects PDF \u279C' : 'Open \u279C');
             inner += '<span class="hero-cta hero-cta-corner">' + cta + '</span>';
           }
         }
@@ -774,11 +777,10 @@
 
     <script>
       var GALLERY_ITEMS = [
-        { img: '2.jpg',   caption: 'Big Data' },
+        { img: 'hero-choose-your-project-v2.jpg', caption: 'Choose Your Project 2026', fit: 'contain', bg: '#FDF6E9' },
         { img: '3.jpg',   caption: 'Artificial Intelligence' },
         { img: '4.jpg',   caption: 'Machine Learning' },
-        { img: '1.jfif', caption: 'Our Future Is Green 2026', fit: 'contain' },
-        { img: 'hero-choose-your-project.jpg', caption: 'Choose Your Project 2026', fit: 'contain' },
+        { img: '5.jpg',   caption: 'AI Chip' },
         { img: '6.jpg',   caption: 'Deep Learning' },
         { img: '7.jpg',   caption: 'Deep Learning System' },
         { img: '8.jpg',   caption: 'Data Analytics' },
@@ -792,6 +794,7 @@
         GALLERY_ITEMS.forEach(function(item) {
           var div = document.createElement('div');
           div.className = 'gallery-item' + (item.fit === 'contain' ? ' fit-contain' : '');
+          if (item.bg) div.style.background = item.bg;
           div.setAttribute('onclick', "openLightbox('" + item.img + "','" + item.caption + "')");
           div.innerHTML = '<img src="' + item.img + '" alt="' + item.caption + '">' +
                           '<div class="gallery-caption">' + item.caption + '</div>';
