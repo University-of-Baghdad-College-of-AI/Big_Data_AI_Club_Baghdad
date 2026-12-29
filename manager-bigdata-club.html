@@ -470,7 +470,7 @@ function injectData(html, data, varName, mode) {
       fmt += '        "who"   : ' + JSON.stringify(item.who||'') + ',\n';
       fmt += '        "date"  : ' + JSON.stringify(item.date||'') + ',\n';
       fmt += '        "link"  : ' + JSON.stringify(item.link||'#') + ',\n';
-      fmt += '        "file"  : ' + JSON.stringify(item.file||'') + '\n';
+      fmt += '        "file"  : ' + JSON.stringify(item.file||'') + (item.featured ? ',\n        "featured": true\n' : '\n');
     }
     fmt += '      }' + (i < data.length-1 ? ',' : '') + '\n\n';
   });
@@ -522,7 +522,7 @@ function renderTable(page, data, originalHtml) {
     } else {
       html += '<td><span class="badge">' + (item.type||'—') + '</span></td>';
       html += '<td><span class="badge">' + (item.year||'—') + '</span></td>';
-      html += '<td style="max-width:200px;"><strong>' + (item.title||'—') + '</strong></td>';
+      html += '<td style="max-width:200px;"><strong>' + (item.featured ? '⭐ ' : '') + (item.title||'—') + '</strong></td>';
       html += '<td style="color:var(--muted);">' + (item.who||'—') + '</td>';
       html += '<td style="color:var(--muted);">' + (item.date||'—') + '</td>';
     }
@@ -965,6 +965,9 @@ function getFormFields(cfg) {
     '<div class="form-group"><label>Author / Who</label><input type="text" id="fWho" placeholder="e.g. Dr. Jalal Hameed"></div>' +
     '<div class="form-group"><label>Date</label><input type="text" id="fDate" placeholder="e.g. June 2026"></div>' +
     '<div class="form-group full"><label>Link (optional)</label><input type="text" id="fLink" placeholder="https://..."></div>' +
+    (cfg && cfg.id === 'projects' ?
+      '<div class="form-group full"><label style="display:flex;align-items:center;gap:8px;text-transform:none;font-weight:600;">' +
+        '<input type="checkbox" id="fFeatured" style="width:auto;"> ⭐ Featured — show in the homepage "Featured" bar and the Student Showcase</label></div>' : '') +
     '<div class="form-group full" style="border-top:1px dashed var(--border);padding-top:14px;margin-top:4px;">' +
       '<label>📎 Attach File (optional — PDF or ZIP)</label>' +
       '<input type="file" id="fFile" accept=".pdf,.zip" style="width:100%;padding:6px;border:1.5px solid var(--border);border-radius:8px;font-family:inherit;font-size:.85em;margin-top:4px;">' +
@@ -1020,6 +1023,7 @@ function openEditModal(idx, cfg, originalHtml) {
     document.getElementById('fWho').value = item.who || '';
     document.getElementById('fDate').value = item.date || '';
     document.getElementById('fLink').value = item.link || '#';
+    var feBox = document.getElementById('fFeatured'); if (feBox) feBox.checked = !!item.featured;
     // Show existing file if any
     if (item.file) {
       var wrap = document.getElementById('fFileCurrentWrap');
@@ -1046,6 +1050,9 @@ function saveEntry(cfg, originalHtml) {
   } else {
     entry = { type: document.getElementById('fType').value, year: document.getElementById('fYear').value, title: document.getElementById('fTitle').value.trim(), desc: document.getElementById('fDesc').value.trim(), who: document.getElementById('fWho').value.trim(), date: document.getElementById('fDate').value.trim(), link: document.getElementById('fLink').value.trim() || '#', file: editIndex >= 0 && currentData[editIndex] ? (currentData[editIndex].file || '') : '' };
     if (!entry.title) { alert('Title is required.'); return; }
+    var feSave = document.getElementById('fFeatured');
+    if (feSave) { if (feSave.checked) entry.featured = true; }
+    else if (editIndex >= 0 && currentData[editIndex] && currentData[editIndex].featured) { entry.featured = true; }
   }
 
   if (editIndex === -1) { currentData.unshift(entry); }
@@ -1622,6 +1629,27 @@ function uploadNewHeroImage(file, cb) {
   });
 }
 
+function heroExtrasHtml(prefix, s) {
+  s = s || {};
+  return '<div class="form-group full" style="border-top:1px dashed var(--border);padding-top:12px;margin-top:4px;">' +
+      '<label style="font-size:.78em;font-weight:700;color:var(--muted);text-transform:uppercase;">Extra button (optional)</label>' +
+      '<input type="text" id="' + prefix + 'Note" placeholder="e.g. More details in Activities ➜ Projects" value="' + escHero(s.note || '') + '" style="margin-top:6px;">' +
+      '<input type="text" id="' + prefix + 'NoteLink" placeholder="Button link, e.g. projects.html" value="' + escHero(s.noteLink || '') + '" style="margin-top:6px;">' +
+    '</div>' +
+    '<div class="form-group full"><label style="display:flex;align-items:center;gap:8px;text-transform:none;font-weight:600;">' +
+      '<input type="checkbox" id="' + prefix + 'Plain" style="width:auto;"' + (s.plain ? ' checked' : '') + '> Poster style: show the whole image (no cropping, no caption) — use for ready-made posters</label>' +
+      '<input type="text" id="' + prefix + 'Bg" placeholder="Background colour behind the poster, e.g. #FDF6E9" value="' + escHero(s.bg || '') + '" style="margin-top:6px;"></div>';
+}
+function readHeroExtras(prefix) {
+  var g = function(id){ var e = document.getElementById(prefix + id); return e ? e.value.trim() : ''; };
+  var bg = g('Bg'); if (!/^#[0-9a-fA-F]{3,8}$/.test(bg)) bg = '';
+  var noteLink = cleanLink(g('NoteLink'));
+  return { note: g('Note'), noteLink: noteLink === null ? '' : noteLink, plain: !!(document.getElementById(prefix + 'Plain') || {}).checked, bg: bg };
+}
+function applyHeroExtras(s, ex) {
+  if (ex.note) { s.note = ex.note; if (ex.noteLink) s.noteLink = ex.noteLink; else delete s.noteLink; } else { delete s.note; delete s.noteLink; }
+  if (ex.plain) { s.plain = true; if (ex.bg) s.bg = ex.bg; else delete s.bg; } else { delete s.plain; delete s.bg; }
+}
 function escHero(x) { return String(x == null ? '' : x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
 
 function cleanLink(u) {
@@ -1703,6 +1731,7 @@ function renderSliderPage(slides, originalHtml) {
         '<input type="text" id="sLink" placeholder="https://example.com  or  projects.html"></div>' +
       '<div class="form-group full"><label style="display:flex;align-items:center;gap:8px;text-transform:none;font-weight:600;">' +
         '<input type="checkbox" id="sNewTab" style="width:auto;"> Open link in a new tab</label></div>' +
+      heroExtrasHtml('s') +
     '</div>' +
     '<div class="form-actions">' +
       '<button class="btn btn-secondary" id="cancelSlideBtn">Cancel</button>' +
@@ -1801,6 +1830,7 @@ function renderSliderPage(slides, originalHtml) {
       if (!imgName) { alert('Please pick an image or upload one.'); return; }
       var s = { img: imgName, title: title, subtitle: subtitle };
       if (link) { s.link = link; if (newTab) s.newTab = true; }
+      applyHeroExtras(s, readHeroExtras('s'));
       window._heroSlides.push(s);
       saveHeroSlides();
     }
@@ -1860,6 +1890,7 @@ function openEditSlide(idx, SLIDE_IMGS) {
         '<input type="text" id="eSlideLink" placeholder="https://example.com  or  projects.html" value="' + escHero(slide.link || '') + '"></div>' +
       '<div class="form-group full"><label style="display:flex;align-items:center;gap:8px;text-transform:none;font-weight:600;">' +
         '<input type="checkbox" id="eSlideNewTab" style="width:auto;"' + (slide.newTab ? ' checked' : '') + '> Open link in a new tab</label></div>' +
+      heroExtrasHtml('eSlide', slide) +
       '<div class="form-group full"><label>Background Image — select existing or upload new</label>' +
         '<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:8px 0;" id="editImgPicker">' + pickerHtml + '</div>' +
         '<input type="hidden" id="eSlideImg" value="' + slide.img + '">' +
@@ -1894,6 +1925,7 @@ function openEditSlide(idx, SLIDE_IMGS) {
       s.img = imgName;
       if (link) { s.link = link; if (newTab) s.newTab = true; else delete s.newTab; }
       else { delete s.link; delete s.newTab; }
+      applyHeroExtras(s, readHeroExtras('eSlide'));
       closeModal();
       saveHeroSlides();
     }
