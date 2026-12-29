@@ -66,6 +66,35 @@
     .modal-meta-row strong{color:var(--navy);min-width:60px;}
     .modal-link{display:inline-flex;align-items:center;gap:8px;font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;font-size:.92em;color:#fff;background:var(--indigo);padding:11px 24px;border-radius:8px;text-decoration:none;transition:background .2s,transform .15s;box-shadow:0 4px 14px rgba(67,97,238,.3);}
     .modal-link:hover{background:#3350D0;transform:translateY(-1px);}
+    /* Featured showcase */
+    .showcase{margin:22px 0 30px;padding:24px 22px 22px;border-radius:16px;background:linear-gradient(135deg,#0F1F3D 0%,#16335f 100%);color:#fff;box-shadow:0 6px 22px rgba(15,31,61,.18);}
+    .showcase-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 16px;margin-bottom:6px;}
+    .showcase-tag{background:#F8C200;color:#0F1F3D;font-weight:800;font-size:.72em;letter-spacing:.1em;text-transform:uppercase;padding:4px 12px;border-radius:20px;}
+    .showcase h3{font-family:'Plus Jakarta Sans',sans-serif;font-size:1.25em;font-weight:800;margin:0;}
+    .showcase-sub{font-size:.88em;opacity:.8;margin:0 0 16px;}
+    .showcase-slider{position:relative;}
+    .showcase-grid{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:4px 2px 6px;}
+    .showcase-grid::-webkit-scrollbar{display:none;}
+    .showcase-grid .sc-card{flex:0 0 calc((100% - 28px) / 3);scroll-snap-align:start;min-height:230px;}
+    .sc-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:38px;height:38px;border-radius:50%;border:none;background:#F8C200;color:#0F1F3D;font-size:1.3em;font-weight:800;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;line-height:1;}
+    .sc-arrow.prev{left:-14px;} .sc-arrow.next{right:-14px;}
+    .sc-arrow:disabled{opacity:.35;cursor:default;}
+    .sc-dots{display:flex;justify-content:center;gap:8px;margin-top:14px;}
+    .sc-dot{width:9px;height:9px;border-radius:50%;border:none;padding:0;background:rgba(255,255,255,.35);cursor:pointer;}
+    .sc-dot.active{background:#F8C200;width:22px;border-radius:6px;}
+    @media(max-width:1000px){.showcase-grid .sc-card{flex-basis:calc((100% - 14px) / 2);}}
+    @media(max-width:640px){.showcase-grid .sc-card{flex-basis:88%;}.sc-arrow.prev{left:-6px;}.sc-arrow.next{right:-6px;}}
+    .sc-card{box-sizing:border-box;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:9px;cursor:pointer;transition:transform .18s,background .18s,border-color .18s;position:relative;}
+    .sc-card:hover{transform:translateY(-3px);background:rgba(255,255,255,.14);border-color:#F8C200;}
+    .sc-num{font-size:.72em;font-weight:800;color:#F8C200;letter-spacing:.08em;}
+    .sc-card h4{font-family:'Plus Jakarta Sans',sans-serif;font-size:1em;font-weight:700;margin:0;line-height:1.3;color:#fff;}
+    .sc-card p{font-size:.82em;line-height:1.5;opacity:.85;margin:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
+    .sc-win{align-self:flex-start;background:#F8C200;color:#0F1F3D;font-size:.7em;font-weight:800;padding:3px 10px;border-radius:12px;}
+    .sc-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:2px;}
+    .sc-btn{font-size:.78em;font-weight:700;padding:6px 12px;border-radius:16px;text-decoration:none;border:1.5px solid rgba(255,255,255,.5);color:#fff;background:transparent;cursor:pointer;font-family:inherit;}
+    .sc-btn.gh{background:#F8C200;border-color:#F8C200;color:#0F1F3D;}
+    .sc-btn:hover{filter:brightness(1.1);}
+    @media(max-width:768px){.showcase{padding:18px 14px;}}
     @media(max-width:768px){.cards-grid{grid-template-columns:1fr;}.filter-row{gap:16px;}.modal{max-height:95vh;}.modal-body,.modal-header{padding-left:20px;padding-right:20px;}}
   
     /* Search bar */
@@ -375,6 +404,17 @@
     <h2>&#128295; Projects</h2>
     <p>Club projects spanning AI, Big Data, machine learning, and software development.</p>
 
+    <div class="showcase" id="showcase" style="display:none">
+      <div class="showcase-head"><span class="showcase-tag">&#11088; Featured</span><h3>Student Showcase</h3></div>
+      <p class="showcase-sub">Projects by the student Ali Zaid Mohammed Ali, as team leader, and his colleagues in the Big Data Department, College of Artificial Intelligence, University of Baghdad. Each one links to its GitHub repository.</p>
+      <div class="showcase-slider">
+        <button type="button" class="sc-arrow prev" id="scPrev" aria-label="Previous">&#8249;</button>
+        <div class="showcase-grid" id="showcaseGrid"></div>
+        <button type="button" class="sc-arrow next" id="scNext" aria-label="Next">&#8250;</button>
+      </div>
+      <div class="sc-dots" id="scDots"></div>
+    </div>
+
     <div class="search-bar">
       <input type="text" id="searchInput" placeholder="&#128269; Search by title, description, author...">
       <span class="search-icon">&#128269;</span>
@@ -525,13 +565,14 @@
       },
 
       {
+        "featured": true,
         "type"  : "project",
         "year"  : "2026",
         "title" : "The Living Building | المبنى الحي: منصة تحوّل مشكلات المبنى إلى مشاريع طلابية",
         "desc"  : "A platform where anyone reports a building problem. AI turns the report into a ready project card, with its scope, method and estimated savings, which students can then claim, build and measure. It already holds 24 project ideas.",
         "who"   : "علي زيد محمد علي، مرتضى أنور عايد (College of AI, Baghdad)",
         "date"  : "13 - 16 December 2026",
-        "link"  : "",
+        "link"  : "https://github.com/AliZaid008/Green-college",
         "file"  : ""
       },
 
@@ -1141,13 +1182,14 @@
       },
 
       {
+        "featured": true,
         "type"  : "project",
         "year"  : "2026",
         "title" : "Baghdad Digital Twin",
         "desc"  : "A 3D twin of Karrada, Jadriyah and the university campus built on real data. It simulates heat, traffic, electricity and air quality together and answers \"what if?\" questions before costly city decisions.",
         "who"   : "علي زيد محمد علي، حسن سعيد محمد حسين، احمد حيدر كاظم | Supervisor: د. جلال سعدون",
         "date"  : "December 2026",
-        "link"  : "",
+        "link"  : "https://github.com/AliZaid008/baghdad-digital-twin",
         "file"  : ""
       },
 
@@ -1260,7 +1302,67 @@
         "link"  : "",
         "file"  : ""
       }
+,
 
+      {
+        "featured": true,
+        "type"  : "project",
+        "year"  : "2026",
+        "title" : "Wikipedia Pulse",
+        "desc"  : "A live data pipeline and dashboard that shows what the world is reading on Wikipedia in eight languages. It collects new pageview data every hour, detects sudden spikes, forecasts the next seven days, and lets visitors query the data with SQL in the browser. Built with Python, DuckDB and scikit-learn.",
+        "who"   : "علي زيد محمد علي (قائد الفريق) وزملاؤه (Team Leader: Ali Zaid Mohammed Ali, with colleagues, Big Data Department, College of AI, Baghdad)",
+        "date"  : "December 2026",
+        "link"  : "https://github.com/AliZaid008/wikipedia-pulse",
+        "file"  : ""
+      },
+
+      {
+        "featured": true,
+        "type"  : "project",
+        "year"  : "2026",
+        "title" : "Baghdad Route Finder",
+        "desc"  : "A web app that finds the fastest route across Baghdad on its real street network (87,352 junctions) and compares six graph algorithms, each written from scratch in Python. It also includes a step-by-step algorithm lab and a parallel processing experiment.",
+        "who"   : "علي زيد محمد علي (قائد الفريق) وزملاؤه (Team Leader: Ali Zaid Mohammed Ali, with colleagues, Big Data Department, College of AI, Baghdad)",
+        "date"  : "December 2026",
+        "link"  : "https://github.com/AliZaid008/Baghdad-Route-Finder",
+        "file"  : ""
+      },
+
+      {
+        "featured": true,
+        "type"  : "project",
+        "year"  : "2026",
+        "title" : "FixTrack",
+        "desc"  : "A repair shop management system built around a MySQL database of 14 tables, with triggers, procedures and views that enforce the shop's rules. Its dashboard is a 3D workshop where moving a device updates the database, and the live version runs the database inside the browser.",
+        "who"   : "علي زيد محمد علي (قائد الفريق) وزملاؤه (Team Leader: Ali Zaid Mohammed Ali, with colleagues, Big Data Department, College of AI, Baghdad)",
+        "date"  : "December 2026",
+        "link"  : "https://github.com/AliZaid008/fixtrack",
+        "file"  : ""
+      },
+
+      {
+        "featured": true,
+        "type"  : "project",
+        "year"  : "2026",
+        "title" : "Raqib: Fraud Detection for Iraqi E-Payments",
+        "desc"  : "A machine learning project that cleans messy payment data and flags fraudulent transactions with a Random Forest model, with a live demo for checking a transaction. First place in the college's Data & AI Hackathon, fraud detection track.",
+        "who"   : "علي زيد محمد علي (قائد الفريق) وزملاؤه (Team Leader: Ali Zaid Mohammed Ali, with colleagues, Big Data Department, College of AI, Baghdad)",
+        "date"  : "December 2026",
+        "link"  : "https://github.com/AliZaid008/hackathon",
+        "file"  : ""
+      },
+
+      {
+        "featured": true,
+        "type"  : "project",
+        "year"  : "2026",
+        "title" : "Green Code: Iraq Pollution Map",
+        "desc"  : "A website where people can report pollution with a photo and location, and see confirmed reports on a map of Iraq. Built with Node.js and a SQL database. First place in the Green Code Hackathon.",
+        "who"   : "علي زيد محمد علي (قائد الفريق) وزملاؤه (Team Leader: Ali Zaid Mohammed Ali, with colleagues, Big Data Department, College of AI, Baghdad)",
+        "date"  : "December 2026",
+        "link"  : "https://github.com/AliZaid008/Green-Code",
+        "file"  : ""
+      }
     ];
 
     var activeType = 'all', activeYear = 'all', searchQuery = '';
@@ -1624,6 +1726,71 @@
   <script>
     var fy = document.getElementById('footerYear');
     if (fy) fy.textContent = new Date().getFullYear();
+  </script>
+
+  <script>
+  (function(){
+    function esc(x){return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');}
+    function build(){
+      if (typeof allData === 'undefined') return;
+      var list = allData.filter(function(d){ return d.featured; });
+      var box = document.getElementById('showcase'), grid = document.getElementById('showcaseGrid');
+      if (!box || !grid || !list.length) return;
+      grid.innerHTML = '';
+      list.forEach(function(d, i){
+        var title = String(d.title||'').split('|')[0].trim();
+        var win = /Raqib|Green Code/.test(title);
+        var card = document.createElement('div'); card.className = 'sc-card';
+        card.innerHTML =
+          '<span class="sc-num">' + String(i+1).padStart(2,'0') + '</span>' +
+          (win ? '<span class="sc-win">&#127942; 1st place, hackathon</span>' : '') +
+          '<h4>' + esc(title) + '</h4><p>' + esc(d.desc) + '</p>' +
+          '<div class="sc-actions"><button type="button" class="sc-btn">Details</button>' +
+          (d.link ? '<a class="sc-btn gh" target="_blank" rel="noopener noreferrer" href="' + esc(d.link) + '">GitHub &#8599;</a>' : '') + '</div>';
+        card.addEventListener('click', function(e){
+          if (e.target.closest && e.target.closest('a')) return;
+          if (typeof openModal === 'function') openModal(d);
+        });
+        grid.appendChild(card);
+      });
+      box.style.display = '';
+      initSlider(grid);
+    }
+    function initSlider(track){
+      var prev=document.getElementById('scPrev'), next=document.getElementById('scNext'), dotsBox=document.getElementById('scDots');
+      var timer=null, cards=track.children;
+      function step(){ var c=cards[0]; return c ? c.getBoundingClientRect().width + 14 : 300; }
+      function perView(){ return Math.max(1, Math.round(track.clientWidth / step())); }
+      function pages(){ return Math.max(1, Math.ceil(cards.length / perView())); }
+      function current(){ return Math.min(pages()-1, Math.round(track.scrollLeft / (step()*perView()))); }
+      function buildDots(){
+        dotsBox.innerHTML='';
+        for (var i=0;i<pages();i++){ (function(i){
+          var b=document.createElement('button'); b.type='button'; b.className='sc-dot'; b.setAttribute('aria-label','Page '+(i+1));
+          b.onclick=function(){ track.scrollTo({left:i*step()*perView(),behavior:'smooth'}); restart(); };
+          dotsBox.appendChild(b); })(i); }
+      }
+      function update(){
+        var max=track.scrollWidth-track.clientWidth-2;
+        prev.disabled = track.scrollLeft<=2; next.disabled = track.scrollLeft>=max;
+        var cur=current(); [].forEach.call(dotsBox.children,function(d,i){ d.classList.toggle('active',i===cur); });
+      }
+      function go(dir){
+        var max=track.scrollWidth-track.clientWidth-2;
+        if (dir>0 && track.scrollLeft>=max) track.scrollTo({left:0,behavior:'smooth'});
+        else track.scrollBy({left:dir*step()*perView(),behavior:'smooth'});
+      }
+      function restart(){ clearInterval(timer); timer=setInterval(function(){ go(1); },5500); }
+      prev.onclick=function(){ go(-1); restart(); };
+      next.onclick=function(){ go(1); restart(); };
+      track.addEventListener('scroll',update,{passive:true});
+      ['mouseenter','touchstart','focusin'].forEach(function(ev){ track.parentNode.addEventListener(ev,function(){ clearInterval(timer); },{passive:true}); });
+      ['mouseleave','touchend'].forEach(function(ev){ track.parentNode.addEventListener(ev,restart,{passive:true}); });
+      window.addEventListener('resize',function(){ buildDots(); update(); });
+      buildDots(); update(); restart();
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
+  })();
   </script>
 </body>
 </html>

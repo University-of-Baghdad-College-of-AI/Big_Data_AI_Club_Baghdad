@@ -287,6 +287,39 @@
       .gallery-grid { grid-template-columns: repeat(2, 1fr); gap: 7px; }
     }
   
+    /* Featured showcase */
+    .showcase{margin:22px 0 30px;padding:24px 22px 22px;border-radius:16px;background:linear-gradient(135deg,#0F1F3D 0%,#16335f 100%);color:#fff;box-shadow:0 6px 22px rgba(15,31,61,.18);}
+    .showcase-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 16px;margin-bottom:6px;}
+    .showcase-tag{background:#F8C200;color:#0F1F3D;font-weight:800;font-size:.72em;letter-spacing:.1em;text-transform:uppercase;padding:4px 12px;border-radius:20px;}
+    .showcase h3{font-family:'Plus Jakarta Sans',sans-serif;font-size:1.25em;font-weight:800;margin:0;}
+    .showcase-sub{font-size:.88em;opacity:.8;margin:0 0 16px;}
+    .showcase-slider{position:relative;}
+    .showcase-grid{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:4px 2px 6px;}
+    .showcase-grid::-webkit-scrollbar{display:none;}
+    .showcase-grid .sc-card{flex:0 0 calc((100% - 28px) / 3);scroll-snap-align:start;min-height:230px;}
+    .sc-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:38px;height:38px;border-radius:50%;border:none;background:#F8C200;color:#0F1F3D;font-size:1.3em;font-weight:800;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;line-height:1;}
+    .sc-arrow.prev{left:-14px;} .sc-arrow.next{right:-14px;}
+    .sc-arrow:disabled{opacity:.35;cursor:default;}
+    .sc-dots{display:flex;justify-content:center;gap:8px;margin-top:14px;}
+    .sc-dot{width:9px;height:9px;border-radius:50%;border:none;padding:0;background:rgba(255,255,255,.35);cursor:pointer;}
+    .sc-dot.active{background:#F8C200;width:22px;border-radius:6px;}
+    @media(max-width:1000px){.showcase-grid .sc-card{flex-basis:calc((100% - 14px) / 2);}}
+    @media(max-width:640px){.showcase-grid .sc-card{flex-basis:88%;}.sc-arrow.prev{left:-6px;}.sc-arrow.next{right:-6px;}}
+    .sc-card{box-sizing:border-box;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:9px;cursor:pointer;transition:transform .18s,background .18s,border-color .18s;position:relative;}
+    .sc-card:hover{transform:translateY(-3px);background:rgba(255,255,255,.14);border-color:#F8C200;}
+    .sc-num{font-size:.72em;font-weight:800;color:#F8C200;letter-spacing:.08em;}
+    .sc-card h4{font-family:'Plus Jakarta Sans',sans-serif;font-size:1em;font-weight:700;margin:0;line-height:1.3;color:#fff;}
+    .sc-card p{font-size:.82em;line-height:1.5;opacity:.85;margin:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
+    .sc-win{align-self:flex-start;background:#F8C200;color:#0F1F3D;font-size:.7em;font-weight:800;padding:3px 10px;border-radius:12px;}
+    .sc-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:2px;}
+    .sc-btn{font-size:.78em;font-weight:700;padding:6px 12px;border-radius:16px;text-decoration:none;border:1.5px solid rgba(255,255,255,.5);color:#fff;background:transparent;cursor:pointer;font-family:inherit;}
+    .sc-btn.gh{background:#F8C200;border-color:#F8C200;color:#0F1F3D;}
+    .sc-btn:hover{filter:brightness(1.1);}
+    @media(max-width:768px){.showcase{padding:18px 14px;}}
+    .showcase-more{display:inline-flex;align-items:center;gap:6px;margin-top:14px;font-size:.88em;font-weight:700;color:#F8C200;text-decoration:none;}
+    .showcase-more:hover{text-decoration:underline;}
+    #featured-projects{padding-top:0;}
+
     /* ── Fluid hero / gallery (phone, tablet, laptop, large screens) ── */
     .hero { height: clamp(200px, 36vw, 480px); }
     .hero-caption { left: clamp(16px, 4vw, 56px); right: clamp(16px, 4vw, 56px); bottom: clamp(26px, 4vw, 44px); }
@@ -850,6 +883,20 @@
     <h2>&#127919; Our Mission</h2>
     <p>The mission of the Big Data Artificial Intelligence Club is to foster innovation, collaboration, and knowledge-sharing among students. We aim to empower members with practical skills in Big Data and AI, encourage research and projects that address real-world challenges, and build a supportive community that inspires creativity and ethical responsibility in technology.</p>
   </section>
+  <section id="featured-projects" style="display:none">
+    <div class="showcase" id="showcase">
+      <div class="showcase-head"><span class="showcase-tag">&#11088; Featured</span><h3>Student Showcase</h3></div>
+      <p class="showcase-sub">Projects by the student Ali Zaid Mohammed Ali, as team leader, and his colleagues in the Big Data Department, College of Artificial Intelligence, University of Baghdad. Each one links to its GitHub repository.</p>
+      <div class="showcase-slider">
+        <button type="button" class="sc-arrow prev" id="scPrev" aria-label="Previous">&#8249;</button>
+        <div class="showcase-grid" id="showcaseGrid"></div>
+        <button type="button" class="sc-arrow next" id="scNext" aria-label="Next">&#8250;</button>
+      </div>
+      <div class="sc-dots" id="scDots"></div>
+      <a class="showcase-more" href="projects.html">View all projects &#8594;</a>
+    </div>
+  </section>
+
   <section id="announcements">
     <h2>&#128226; Important Announcements</h2>
     <ul id="announcementsList">
@@ -992,6 +1039,70 @@
       if (annTimer) clearInterval(annTimer);
       annTimer = setInterval(nextAnnSlide, 3000);
     }
+
+
+    // Featured projects slider — read from projects.html (entries marked "featured": true)
+    (function(){
+      function esc(x){return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');}
+      function initSlider(track){
+        var prev=document.getElementById('scPrev'), next=document.getElementById('scNext'), dotsBox=document.getElementById('scDots');
+        var timer=null, cards=track.children;
+        function step(){ var c=cards[0]; return c ? c.getBoundingClientRect().width + 14 : 300; }
+        function perView(){ return Math.max(1, Math.round(track.clientWidth / step())); }
+        function pages(){ return Math.max(1, Math.ceil(cards.length / perView())); }
+        function current(){ return Math.min(pages()-1, Math.round(track.scrollLeft / (step()*perView()))); }
+        function buildDots(){
+          dotsBox.innerHTML='';
+          for (var i=0;i<pages();i++){ (function(i){
+            var b=document.createElement('button'); b.type='button'; b.className='sc-dot'; b.setAttribute('aria-label','Page '+(i+1));
+            b.onclick=function(){ track.scrollTo({left:i*step()*perView(),behavior:'smooth'}); restart(); };
+            dotsBox.appendChild(b); })(i); }
+        }
+        function update(){
+          var max=track.scrollWidth-track.clientWidth-2;
+          prev.disabled = track.scrollLeft<=2; next.disabled = track.scrollLeft>=max;
+          var cur=current(); [].forEach.call(dotsBox.children,function(d,i){ d.classList.toggle('active',i===cur); });
+        }
+        function go(dir){
+          var max=track.scrollWidth-track.clientWidth-2;
+          if (dir>0 && track.scrollLeft>=max) track.scrollTo({left:0,behavior:'smooth'});
+          else track.scrollBy({left:dir*step()*perView(),behavior:'smooth'});
+        }
+        function restart(){ clearInterval(timer); timer=setInterval(function(){ go(1); },5500); }
+        prev.onclick=function(){ go(-1); restart(); };
+        next.onclick=function(){ go(1); restart(); };
+        track.addEventListener('scroll',update,{passive:true});
+        ['mouseenter','touchstart','focusin'].forEach(function(ev){ track.parentNode.addEventListener(ev,function(){ clearInterval(timer); },{passive:true}); });
+        ['mouseleave','touchend'].forEach(function(ev){ track.parentNode.addEventListener(ev,restart,{passive:true}); });
+        window.addEventListener('resize',function(){ buildDots(); update(); });
+        buildDots(); update(); restart();
+      }
+      fetch('projects.html', { cache: 'no-cache' })
+        .then(function(r){ return r.text(); })
+        .then(function(html){
+          var m = html.match(/var allData = (\[[\s\S]*?\]);/);
+          if (!m) return;
+          var list = JSON.parse(m[1]).filter(function(d){ return d.featured; });
+          var sec = document.getElementById('featured-projects'), grid = document.getElementById('showcaseGrid');
+          if (!sec || !grid || !list.length) return;
+          list.forEach(function(d, i){
+            var title = String(d.title||'').split('|')[0].trim();
+            var win = /Raqib|Green Code/.test(title);
+            var card = document.createElement('div'); card.className = 'sc-card';
+            card.innerHTML =
+              '<span class="sc-num">' + String(i+1).padStart(2,'0') + '</span>' +
+              (win ? '<span class="sc-win">&#127942; 1st place, hackathon</span>' : '') +
+              '<h4>' + esc(title) + '</h4><p>' + esc(d.desc) + '</p>' +
+              '<div class="sc-actions"><a class="sc-btn" href="projects.html">Details</a>' +
+              (/^https?:\/\//i.test(d.link||'') ? '<a class="sc-btn gh" target="_blank" rel="noopener noreferrer" href="' + esc(d.link) + '">GitHub &#8599;</a>' : '') + '</div>';
+            card.addEventListener('click', function(e){ if (e.target.closest && e.target.closest('a')) return; window.location.href = 'projects.html'; });
+            grid.appendChild(card);
+          });
+          sec.style.display = '';
+          initSlider(grid);
+        })
+        .catch(function(){});
+    })();
 
     fetch('announcements.html')
       .then(function(r) { return r.text(); })
